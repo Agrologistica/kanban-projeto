@@ -58,12 +58,26 @@ function createCompanyId(nome: string) {
   return `${base}-${suffix}`;
 }
 
+function formatCurrencyInput(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return "";
+  const amount = Number(digits) / 100;
+  return amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function parseCurrencyInput(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return 0;
+  return Number(digits) / 100;
+}
+
 export default function AdministracaoPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [availableCodes, setAvailableCodes] = useState<any[]>([]);
   const [form, setForm] = useState({
     nome: "",
+    valorVenda: "",
     cpfCnpj: "",
     telefone: "",
     emailContato: "",
@@ -83,6 +97,7 @@ export default function AdministracaoPage() {
   const [editCompanyId, setEditCompanyId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     nome: "",
+    valorVenda: "",
     cpfCnpj: "",
     telefone: "",
     emailContato: "",
@@ -180,6 +195,7 @@ export default function AdministracaoPage() {
       await api.createCompany({
         id: tenantId,
         nome,
+        valorVenda: parseCurrencyInput(form.valorVenda),
         limiteUsuarios,
         planoDuracaoMeses: planoMeses,
         planoFim,
@@ -198,6 +214,7 @@ export default function AdministracaoPage() {
       setAvailableCodes((prev) => prev.filter((item) => item.code !== codeValue));
       setForm({
         nome: "",
+        valorVenda: "",
         cpfCnpj: "",
         telefone: "",
         emailContato: "",
@@ -227,6 +244,7 @@ export default function AdministracaoPage() {
     setEditCompanyId(companyId);
     setEditForm({
       nome: company.nome,
+      valorVenda: company.valorVenda ? formatCurrencyInput(String(Math.round(company.valorVenda * 100))) : "",
       cpfCnpj: company.cpfCnpj || "",
       telefone: company.telefone || "",
       emailContato: company.emailContato || "",
@@ -244,6 +262,7 @@ export default function AdministracaoPage() {
     if (!editCompanyId) return;
     await api.updateCompany(editCompanyId, {
       nome: editForm.nome.trim(),
+      valorVenda: parseCurrencyInput(editForm.valorVenda),
       cpfCnpj: editForm.cpfCnpj.trim(),
       telefone: editForm.telefone.trim(),
       emailContato: editForm.emailContato.trim(),
@@ -323,6 +342,16 @@ export default function AdministracaoPage() {
                   onChange={(event) => setForm((prev) => ({ ...prev, nome: event.target.value }))}
                   placeholder="Ex: Fabrica de Luz"
                   required
+                />
+              </label>
+              <label>
+                Valor da venda
+                <input
+                  value={form.valorVenda}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, valorVenda: formatCurrencyInput(event.target.value) }))
+                  }
+                  placeholder="R$ 0,00"
                 />
               </label>
               <label>
@@ -450,6 +479,12 @@ export default function AdministracaoPage() {
                   <strong>{company.telefone || "-"}</strong>
                 </div>
                 <div>
+                  <span>Valor da venda</span>
+                  <strong>
+                    {(company.valorVenda || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </strong>
+                </div>
+                <div>
                   <span>Usuarios ativos</span>
                   <strong>
                     {company.activeUsers ?? 0}/{company.limiteUsuarios}
@@ -537,6 +572,16 @@ export default function AdministracaoPage() {
                 <input
                   value={editForm.nome}
                   onChange={(event) => setEditForm((prev) => ({ ...prev, nome: event.target.value }))}
+                />
+              </label>
+              <label>
+                Valor da venda
+                <input
+                  value={editForm.valorVenda}
+                  onChange={(event) =>
+                    setEditForm((prev) => ({ ...prev, valorVenda: formatCurrencyInput(event.target.value) }))
+                  }
+                  placeholder="R$ 0,00"
                 />
               </label>
               <label>

@@ -8,6 +8,7 @@ body {
   background: #0b1220;
   color: #e2e8f0;
   font-size: 16px;
+  line-height: 1.45;
 }
 
 .app-shell {
@@ -15,6 +16,14 @@ body {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   height: 100vh;
+}
+
+.mobile-menu-toggle {
+  display: none;
+}
+
+.sidebar-overlay {
+  display: none;
 }
 
 .sidebar {
@@ -79,6 +88,7 @@ body {
   grid-template-columns: 20px 1fr;
   align-items: center;
   gap: 0.75rem;
+  min-height: 44px;
 }
 
 .sidebar-link:hover,
@@ -214,6 +224,7 @@ body {
   align-items: center;
   gap: 0.4rem;
   transition: all 0.2s ease;
+  min-height: 42px;
 }
 
 .btn-secondary:hover {
@@ -299,6 +310,73 @@ body {
 .report-list {
   display: grid;
   gap: 1rem;
+}
+
+.leadtime-section {
+  background: #111827;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.leadtime-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.8rem;
+}
+
+.leadtime-section-header h2 {
+  margin: 0;
+}
+
+.leadtime-filters {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.leadtime-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.leadtime-panel {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  padding: 0.8rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.leadtime-panel h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
+}
+
+.leadtime-table {
+  display: grid;
+  gap: 0.45rem;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.leadtime-row {
+  display: grid;
+  grid-template-columns: 1.4fr auto auto;
+  gap: 0.6rem;
+  align-items: center;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.82rem;
+}
+
+.leadtime-row strong {
+  color: #7dd3fc;
 }
 
 .report-card {
@@ -436,9 +514,11 @@ body {
   background: transparent;
   color: #e2e8f0;
   border-radius: 10px;
-  padding: 0.35rem 0.55rem;
+  padding: 0.45rem 0.65rem;
   cursor: pointer;
   transition: all 0.2s ease;
+  min-width: 38px;
+  min-height: 38px;
 }
 
 .icon-button:hover {
@@ -495,6 +575,7 @@ body {
   gap: 0.5rem;
   align-items: center;
   box-shadow: 0 0 16px rgba(0, 255, 133, 0.35);
+  min-height: 44px;
 }
 
 .kanban-columns {
@@ -746,6 +827,8 @@ body {
   color: #94a3b8;
   cursor: pointer;
   font-size: 1.1rem;
+  min-width: 36px;
+  min-height: 36px;
 }
 
 .modal-form {
@@ -805,6 +888,7 @@ body {
   border-radius: 12px;
   cursor: pointer;
   margin-top: 0.5rem;
+  min-height: 44px;
 }
 
 .usuarios-page {
@@ -1062,6 +1146,31 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.2rem;
+}
+
+.leadtime-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.leadtime-card {
+  background: #111827;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.leadtime-card span {
+  font-size: 0.78rem;
+  color: rgba(148, 163, 184, 0.8);
+}
+
+.leadtime-card strong {
+  font-size: 1.05rem;
+  color: #e2e8f0;
 }
 
 .finance-panel {
@@ -1632,6 +1741,14 @@ body {
   box-shadow: 0 0 26px rgba(56, 189, 248, 0.25);
 }
 
+.chart-header-filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
 .lg\\:grid-cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -2174,19 +2291,61 @@ body {
 @media (max-width: 900px) {
   .app-shell {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .mobile-menu-toggle {
+    display: inline-flex;
+    position: fixed;
+    top: 0.9rem;
+    right: 0.9rem;
+    z-index: 45;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.95);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    border: none;
+    background: rgba(2, 6, 23, 0.65);
   }
 
   .sidebar {
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 10;
+    left: -100%;
+    z-index: 40;
     padding: 1.5rem;
-    height: auto;
-    overflow-y: visible;
+    height: 100vh;
+    width: min(320px, 84vw);
+    overflow-y: auto;
+    transition: left 0.25s ease;
+    box-shadow: 24px 0 40px rgba(2, 6, 23, 0.6);
+  }
+
+  .sidebar.is-open {
+    left: 0;
   }
 
   .app-content {
-    padding: 1.5rem;
+    padding: 1rem 0.9rem 1.4rem;
+    height: auto;
+    overflow-y: visible;
+    margin-top: 3rem;
+  }
+
+  .app-main {
+    padding-bottom: 1rem;
   }
 
   .sm\\:grid-cols-5,
@@ -2199,6 +2358,222 @@ body {
 
   .chart-grid {
     grid-template-columns: 1fr;
+  }
+
+  .chart-header-filters {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .kanban-header,
+  .admin-header,
+  .usuarios-header-actions,
+  .ajuda-header,
+  .report-header-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .report-card,
+  .usuario-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .leadtime-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .leadtime-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .report-actions {
+    margin-left: 0;
+    grid-auto-flow: row;
+    justify-content: flex-start;
+  }
+
+  .admin-company-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-span-2 {
+    grid-column: span 1;
+  }
+
+  .ajuda-table {
+    overflow-x: auto;
+  }
+
+  .ajuda-table-row {
+    min-width: 420px;
+  }
+
+  .tenant-gate {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .tenant-gate-card {
+    margin-top: 1rem;
+    padding: 1.1rem;
+  }
+
+  .kanban-column {
+    min-height: 0;
+  }
+
+  .kanban-responsavel-preview {
+    width: 52px;
+    height: 52px;
+  }
+
+  .finance-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .leadtime-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-day {
+    height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  body {
+    font-size: 15px;
+  }
+
+  .app-content {
+    padding: 0.85rem 0.75rem 1rem;
+    margin-top: 3.25rem;
+  }
+
+  .kanban-header h1,
+  .ajuda-title h1,
+  .admin-header h1 {
+    font-size: 1.35rem;
+  }
+
+  .kanban-subtitle {
+    font-size: 1rem;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-submit {
+    width: 100%;
+    justify-content: center;
+    font-size: 0.92rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  .modal-backdrop {
+    padding: 0.75rem;
+    align-items: flex-end;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    padding: 1rem;
+  }
+
+  .modal-form input,
+  .modal-form select,
+  .tenant-gate-form input,
+  .tenant-gate-form select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .tenant-gate-header {
+    grid-template-columns: 42px 1fr auto;
+  }
+
+  .tenant-gate-header h1 {
+    font-size: 1.15rem;
+  }
+
+  .tenant-gate-header p {
+    font-size: 0.82rem;
+  }
+
+  .tenant-gate-tabs button {
+    min-height: 40px;
+    flex: 1 1 calc(50% - 0.5rem);
+    text-align: center;
+  }
+
+  .status-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .status-card {
+    min-height: 88px;
+    padding: 0.7rem;
+  }
+
+  .status-card .text-2xl {
+    font-size: 1.8rem;
+  }
+
+  .chart-card,
+  .finance-panel,
+  .admin-card,
+  .placeholder-card {
+    padding: 0.9rem;
+    border-radius: 14px;
+  }
+
+  .calendar-filters {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .calendar-filter select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .calendar-grid {
+    padding: 0.55rem 0.35rem 0.35rem;
+  }
+
+  .calendar-day {
+    height: 40px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+  }
+
+  .report-meta {
+    gap: 0.45rem;
+  }
+
+  .report-photo-tall {
+    width: 52px;
+  }
+
+  .usuario-main {
+    width: 100%;
+  }
+
+  .usuario-meta,
+  .usuario-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 }
 

@@ -3,6 +3,7 @@
 export type Company = {
   id: string;
   nome: string;
+  valorVenda?: number;
   limiteUsuarios: number;
   planoDuracaoMeses?: number;
   planoFim?: string;

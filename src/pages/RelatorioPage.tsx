@@ -9,7 +9,7 @@ import { getUserPermissions } from "@/hooks/useUsers";
 const STATUS_COLORS: Record<string, string> = {
   "A fazer": "#f8ff3b",
   "Fazendo": "#c43bff",
-  "Pendente": "#ff3b7f",
+  "Pausado": "#ff3b7f",
   "Atrasado": "#ff1a1a",
   "Feito": "#00ff85"
 };
@@ -26,6 +26,8 @@ export default function RelatorioPage() {
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState("Todos");
   const [searchTerm, setSearchTerm] = useState("");
+  const [leadResponsavelFilter, setLeadResponsavelFilter] = useState("Todos");
+  const [leadActivityFilter, setLeadActivityFilter] = useState("");
   const [form, setForm] = useState({
     descricao: "",
     prioridade: "Media",
@@ -67,6 +69,69 @@ export default function RelatorioPage() {
       : filtered;
     return [...searched].sort((a, b) => (a.previsao_conclusao || "").localeCompare(b.previsao_conclusao || ""));
   }, [data, statusFilter, responsavelMap, searchTerm]);
+
+  const leadRows = useMemo(() => {
+    return (data || [])
+      .filter((item) => item.status === "Feito")
+      .map((item, index) => {
+        const startRef = item.created_at || (item.data_inicio ? `${item.data_inicio}T${item.hora_inicio || "00:00"}` : "");
+        const endRef = item.finished_at || item.updated_at;
+        const start = new Date(startRef);
+        const end = new Date(endRef);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
+        const leadDays = (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
+        return {
+          id: item.id,
+          codigo: formatActivityCode(index + 1),
+          descricao: item.titulo,
+          responsavel: item.responsavel || "Sem responsavel",
+          inicio: start,
+          fim: end,
+          leadDays
+        };
+      })
+      .filter(Boolean) as Array<{
+      id: string;
+      codigo: string;
+      descricao: string;
+      responsavel: string;
+      inicio: Date;
+      fim: Date;
+      leadDays: number;
+    }>;
+  }, [data]);
+
+  const leadResponsaveis = useMemo(
+    () => ["Todos", ...Array.from(new Set(leadRows.map((item) => item.responsavel))).sort((a, b) => a.localeCompare(b))],
+    [leadRows]
+  );
+
+  const filteredLeadRows = useMemo(() => {
+    return leadRows
+      .filter((item) => (leadResponsavelFilter === "Todos" ? true : item.responsavel === leadResponsavelFilter))
+      .filter((item) =>
+        leadActivityFilter
+          ? `${item.codigo} ${item.descricao}`.toLowerCase().includes(leadActivityFilter.toLowerCase())
+          : true
+      )
+      .sort((a, b) => b.leadDays - a.leadDays);
+  }, [leadRows, leadResponsavelFilter, leadActivityFilter]);
+
+  const leadRanking = useMemo(() => {
+    const grouped = filteredLeadRows.reduce<Record<string, { total: number; count: number }>>((acc, item) => {
+      if (!acc[item.responsavel]) acc[item.responsavel] = { total: 0, count: 0 };
+      acc[item.responsavel].total += item.leadDays;
+      acc[item.responsavel].count += 1;
+      return acc;
+    }, {});
+    return Object.entries(grouped)
+      .map(([responsavel, value]) => ({
+        responsavel,
+        media: value.total / value.count,
+        qtd: value.count
+      }))
+      .sort((a, b) => a.media - b.media);
+  }, [filteredLeadRows]);
 
   const handleDelete = (id: number) => {
     if (!canDelete) return;
@@ -110,7 +175,7 @@ export default function RelatorioPage() {
   };
 
   const flowStatus = (current: string) => {
-    const order = ["A fazer", "Fazendo", "Pendente", "Atrasado", "Feito"];
+    const order = ["A fazer", "Fazendo", "Pausado", "Atrasado", "Feito"];
     const idx = order.indexOf(current);
     if (idx === -1 || idx === order.length - 1) return current;
     return order[idx + 1];
@@ -183,7 +248,7 @@ export default function RelatorioPage() {
               <option value="Todos">Todos</option>
               <option value="A fazer">A fazer</option>
               <option value="Fazendo">Fazendo</option>
-              <option value="Pendente">Pendente</option>
+              <option value="Pausado">Pausado</option>
               <option value="Atrasado">Atrasado</option>
               <option value="Feito">Feito</option>
             </select>
@@ -203,6 +268,61 @@ export default function RelatorioPage() {
       </header>
 
       <div className="report-list">
+        <section className="leadtime-section">
+          <div className="leadtime-section-header">
+            <h2>Lead Time</h2>
+            <div className="leadtime-filters">
+              <label className="report-filter">
+                <span>Responsável</span>
+                <select value={leadResponsavelFilter} onChange={(event) => setLeadResponsavelFilter(event.target.value)}>
+                  {leadResponsaveis.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="report-filter">
+                <span>Atividade</span>
+                <input
+                  type="text"
+                  placeholder="Código ou descrição"
+                  value={leadActivityFilter}
+                  onChange={(event) => setLeadActivityFilter(event.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+          <div className="leadtime-grid">
+            <div className="leadtime-panel">
+              <h3>Ranking por Responsável</h3>
+              <div className="leadtime-table">
+                {leadRanking.map((row) => (
+                  <div key={row.responsavel} className="leadtime-row">
+                    <span>{row.responsavel}</span>
+                    <strong>{row.media.toFixed(1)} dias</strong>
+                    <span>{row.qtd} atividades</span>
+                  </div>
+                ))}
+                {leadRanking.length === 0 ? <p className="critical-empty">Sem atividades concluídas no filtro.</p> : null}
+              </div>
+            </div>
+            <div className="leadtime-panel">
+              <h3>Lead Time por Atividade</h3>
+              <div className="leadtime-table">
+                {filteredLeadRows.map((row) => (
+                  <div key={row.id} className="leadtime-row">
+                    <span>{row.codigo} - {row.descricao}</span>
+                    <strong>{row.leadDays.toFixed(1)} dias</strong>
+                    <span>{row.responsavel}</span>
+                  </div>
+                ))}
+                {filteredLeadRows.length === 0 ? <p className="critical-empty">Sem atividades concluídas no filtro.</p> : null}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {sorted.map((item) => {
           const color = STATUS_COLORS[item.status] || "#38bdf8";
           const isLate = item.status === "Atrasado";
@@ -400,7 +520,7 @@ function exportXlsx(rows: Array<{ [key: string]: any }>) {
   const statusColors: Record<string, string> = {
     "A fazer": "F8FF3B",
     "Fazendo": "C43BFF",
-    "Pendente": "FF3B7F",
+    "Pausado": "FF3B7F",
     "Atrasado": "FF1A1A",
     "Feito": "00FF85"
   };
@@ -517,7 +637,7 @@ function exportPdfOld(rows: Array<{ [key: string]: any }>) {
   const statusColors: Record<string, [number, number, number]> = {
     "A fazer": [248, 255, 59],
     "Fazendo": [196, 59, 255],
-    "Pendente": [255, 59, 127],
+    "Pausado": [255, 59, 127],
     "Atrasado": [255, 26, 26],
     "Feito": [0, 255, 133]
   };
@@ -652,7 +772,7 @@ function exportPdfOld(rows: Array<{ [key: string]: any }>) {
       { label: "Total", value: String(counts.total), color: [59, 130, 246] as [number, number, number] },
       { label: "A fazer", value: String(counts.status["A fazer"] || 0), color: statusColors["A fazer"] },
       { label: "Fazendo", value: String(counts.status["Fazendo"] || 0), color: statusColors["Fazendo"] },
-      { label: "Pendente", value: String(counts.status["Pendente"] || 0), color: statusColors["Pendente"] },
+      { label: "Pausado", value: String(counts.status["Pausado"] || 0), color: statusColors["Pausado"] },
       { label: "Atrasado", value: String(counts.status["Atrasado"] || 0), color: statusColors["Atrasado"] },
       { label: "Feito", value: String(counts.status["Feito"] || 0), color: statusColors["Feito"] }
     ];
@@ -772,7 +892,7 @@ function exportPdf(rows: Array<{ [key: string]: any }>) {
   const statusColors: Record<string, [number, number, number]> = {
     "A fazer": [248, 255, 59],
     "Fazendo": [196, 59, 255],
-    "Pendente": [255, 59, 127],
+    "Pausado": [255, 59, 127],
     "Atrasado": [255, 26, 26],
     "Feito": [0, 255, 133]
   };
@@ -823,7 +943,7 @@ function exportPdf(rows: Array<{ [key: string]: any }>) {
       { label: "Total", value: String(counts.total), color: [59, 130, 246] as [number, number, number] },
       { label: "A fazer", value: String(counts.status["A fazer"] || 0), color: statusColors["A fazer"] },
       { label: "Fazendo", value: String(counts.status["Fazendo"] || 0), color: statusColors["Fazendo"] },
-      { label: "Pendente", value: String(counts.status["Pendente"] || 0), color: statusColors["Pendente"] },
+      { label: "Pausado", value: String(counts.status["Pausado"] || 0), color: statusColors["Pausado"] },
       { label: "Atrasado", value: String(counts.status["Atrasado"] || 0), color: statusColors["Atrasado"] },
       { label: "Feito", value: String(counts.status["Feito"] || 0), color: statusColors["Feito"] }
     ];
@@ -931,3 +1051,4 @@ function exportPdf(rows: Array<{ [key: string]: any }>) {
 
   doc.save("relatorio_atividades.pdf");
 }
+

@@ -7,6 +7,8 @@ export type Atividade = {
   titulo: string;
   status: string;
   prioridade?: string;
+  created_at?: string;
+  finished_at?: string | null;
   data_inicio: string;
   previsao_conclusao: string;
   updated_at: string;

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAtividades, useAuditLog } from "@/hooks/useAtividades";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { cn } from "@/lib/utils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isToday, startOfWeek, endOfWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -9,12 +9,12 @@ import { ptBR } from "date-fns/locale";
 const STATUS_COLORS: Record<string, string> = {
   "A fazer": "#f8ff3b",
   "Fazendo": "#c43bff",
-  "Pendente": "#ff3b7f",
+  "Pausado": "#ff3b7f",
   "Atrasado": "#ff1a1a",
   "Feito": "#00ff85"
 };
 
-const STATUSES = ["A fazer", "Fazendo", "Pendente", "Atrasado", "Feito"];
+const STATUSES = ["A fazer", "Fazendo", "Pausado", "Atrasado", "Feito"];
 
 export default function DashboardPage() {
   const { data: atividades } = useAtividades();
@@ -23,6 +23,8 @@ export default function DashboardPage() {
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth());
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
+  const [pieMonth, setPieMonth] = useState<number | "all">(now.getMonth());
+  const [pieYear, setPieYear] = useState<number | "all">(now.getFullYear());
 
   const barData = useMemo(() => {
     return STATUSES.map((s) => ({
@@ -50,17 +52,29 @@ export default function DashboardPage() {
     return map;
   }, [atividades]);
 
+  const pieYearOptions = useMemo(() => {
+    const years = new Set<number>();
+    years.add(now.getFullYear());
+    (atividades || []).forEach((a) => {
+      const updated = new Date(a.updated_at);
+      if (!Number.isNaN(updated.getTime())) years.add(updated.getFullYear());
+    });
+    return Array.from(years).sort((a, b) => b - a);
+  }, [atividades, now]);
+
   const pieData = useMemo(() => {
-    const now = new Date();
-    const done = (atividades || []).filter(
-      (a) => a.status === "Feito" && new Date(a.updated_at) >= startOfMonth(now) && new Date(a.updated_at) <= endOfMonth(now)
-    ).length;
-    const other = (atividades || []).length - done;
-    return [
-      { name: "Concluídas", value: done },
-      { name: "Em andamento", value: other }
-    ];
-  }, [atividades]);
+    const filtered = (atividades || []).filter((a) => {
+      const updated = new Date(a.updated_at);
+      if (Number.isNaN(updated.getTime())) return false;
+      const okYear = pieYear === "all" ? true : updated.getFullYear() === pieYear;
+      const okMonth = pieMonth === "all" ? true : updated.getMonth() === pieMonth;
+      return okYear && okMonth;
+    });
+    return STATUSES.map((status) => ({
+      name: status,
+      value: filtered.filter((a) => a.status === status).length
+    }));
+  }, [atividades, pieMonth, pieYear]);
 
   const viewDate = new Date(selectedYear, selectedMonth, 1);
   const monthStart = startOfMonth(viewDate);
@@ -98,6 +112,42 @@ export default function DashboardPage() {
       .slice(0, 3);
   }, [atividades]);
 
+  const leadTimeData = useMemo(() => {
+    const finished = (atividades || []).filter((a) => a.status === "Feito");
+    const detailed = finished
+      .map((a) => {
+        const startRef = a.created_at || (a.data_inicio ? `${a.data_inicio}T${a.hora_inicio || "00:00"}` : "");
+        const endRef = a.finished_at || a.updated_at;
+        const start = new Date(startRef);
+        const end = new Date(endRef);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
+        const days = (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
+        return { ...a, leadDays: days };
+      })
+      .filter(Boolean) as Array<{ responsavel: string; leadDays: number }>;
+
+    const avgDays = detailed.length ? detailed.reduce((acc, item) => acc + item.leadDays, 0) / detailed.length : 0;
+    const byResponsavel = Object.entries(
+      detailed.reduce<Record<string, { total: number; count: number }>>((acc, item) => {
+        const key = item.responsavel || "Sem responsavel";
+        if (!acc[key]) acc[key] = { total: 0, count: 0 };
+        acc[key].total += item.leadDays;
+        acc[key].count += 1;
+        return acc;
+      }, {})
+    ).map(([name, values]) => ({
+      name,
+      avg: values.total / values.count,
+      count: values.count
+    }));
+    const sorted = [...byResponsavel].sort((a, b) => a.avg - b.avg);
+    return {
+      avgDays,
+      best: sorted[0] || null,
+      worst: sorted[sorted.length - 1] || null
+    };
+  }, [atividades]);
+
   return (
     <div className="space-y-8">
       <h1 className="font-display text-2xl font-bold">Dashboard-Kanban Sistema Logístico</h1>
@@ -129,6 +179,25 @@ export default function DashboardPage() {
         })}
       </div>
 
+      <div className="leadtime-kpis">
+        <div className="leadtime-card">
+          <span>Lead Time Médio (Feito)</span>
+          <strong>{leadTimeData.avgDays ? `${leadTimeData.avgDays.toFixed(1)} dias` : "--"}</strong>
+        </div>
+        <div className="leadtime-card">
+          <span>Mais Rápido</span>
+          <strong>
+            {leadTimeData.best ? `${leadTimeData.best.name} (${leadTimeData.best.avg.toFixed(1)}d)` : "--"}
+          </strong>
+        </div>
+        <div className="leadtime-card">
+          <span>Mais Lento</span>
+          <strong>
+            {leadTimeData.worst ? `${leadTimeData.worst.name} (${leadTimeData.worst.avg.toFixed(1)}d)` : "--"}
+          </strong>
+        </div>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-2 chart-grid">
         <div
           className="rounded-xl border bg-card p-5 chart-card"
@@ -139,18 +208,14 @@ export default function DashboardPage() {
         >
           <h2 className="font-display text-lg font-semibold mb-4">Atividades por Status</h2>
                 <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={barData} barCategoryGap={24}>
+                  <BarChart data={barData} barCategoryGap={24} margin={{ top: 18, right: 20, left: 8, bottom: 8 }}>
                     <XAxis
                       dataKey="name"
                       tick={renderAxisTick}
                       axisLine={false}
                       tickLine={false}
-                    />
-                    <YAxis
-                      tick={{ fill: "#94a3b8", fontSize: 11 }}
-                      axisLine={false}
-                      tickLine={false}
-                      allowDecimals={false}
+                      interval={0}
+                      tickMargin={8}
                     />
                     <Tooltip
                       cursor={{ fill: "transparent" }}
@@ -175,7 +240,14 @@ export default function DashboardPage() {
                         );
                       }}
                     />
-                    <Bar dataKey="total" radius={[12, 12, 0, 0]} background={false} activeBar={false} className="neon-bar">
+                    <Bar
+                      dataKey="total"
+                      radius={[12, 12, 0, 0]}
+                      background={false}
+                      activeBar={false}
+                      className="neon-bar"
+                      label={renderBarLabel}
+                    >
                       {barData.map((entry) => (
                         <Cell
                           key={entry.name}
@@ -196,7 +268,45 @@ export default function DashboardPage() {
             boxShadow: "0 0 18px hsl(280, 100%, 65%, 0.25), inset 0 1px 0 hsl(280, 100%, 65%, 0.1)"
           }}
         >
-          <h2 className="font-display text-lg font-semibold mb-4">Concluídas este mês</h2>
+          <div className="chart-header-filters">
+            <h2 className="font-display text-lg font-semibold">Status por Periodo</h2>
+            <div className="calendar-filters">
+              <label className="calendar-filter">
+                <span>Mês</span>
+                <select
+                  value={String(pieMonth)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setPieMonth(value === "all" ? "all" : Number(value));
+                  }}
+                >
+                  <option value="all">Todos</option>
+                  {Array.from({ length: 12 }).map((_, index) => (
+                    <option key={index} value={index}>
+                      {format(new Date(2026, index, 1), "MMMM", { locale: ptBR })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="calendar-filter">
+                <span>Ano</span>
+                <select
+                  value={String(pieYear)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setPieYear(value === "all" ? "all" : Number(value));
+                  }}
+                >
+                  <option value="all">Todos</option>
+                  {pieYearOptions.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
           <ResponsiveContainer width="100%" height={250}>
             <PieChart>
               <Pie
@@ -207,10 +317,17 @@ export default function DashboardPage() {
                 outerRadius={90}
                 dataKey="value"
                 paddingAngle={4}
-                label={({ name, value }) => `${name}: ${value}`}
+                label={({ name, value }) => (Number(value) > 0 ? `${name}: ${value}` : "")}
+                labelLine={false}
               >
-                <Cell fill="#00ff85" stroke="#00ff85" strokeWidth={2} />
-                <Cell fill="#00e5ff" stroke="#00e5ff" strokeWidth={2} />
+                {pieData.map((entry) => (
+                  <Cell
+                    key={entry.name}
+                    fill={STATUS_COLORS[entry.name] || "#38bdf8"}
+                    stroke={STATUS_COLORS[entry.name] || "#38bdf8"}
+                    strokeWidth={2}
+                  />
+                ))}
               </Pie>
               <Tooltip
                 cursor={false}
@@ -238,13 +355,13 @@ export default function DashboardPage() {
               />
             </PieChart>
           </ResponsiveContainer>
-          <div className="flex justify-center gap-6 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-status-done" /> Concluídas
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-muted" /> Em andamento
-            </span>
+          <div className="flex justify-center gap-6 text-xs text-muted-foreground" style={{ flexWrap: "wrap" }}>
+            {STATUSES.map((status) => (
+              <span key={status} className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLORS[status] }} />
+                {status}
+              </span>
+            ))}
           </div>
         </div>
       </div>
@@ -384,3 +501,22 @@ function renderAxisTick({ x, y, payload }: { x: number; y: number; payload: { va
     </g>
   );
 }
+
+function renderBarLabel(props: any) {
+  const { x, y, width, value, fill } = props;
+  if (!value || Number(value) <= 0) return null;
+  const radius = Math.max(8, Math.min(13, width / 2 - 2));
+  const cx = x + width / 2;
+  const cy = y + radius + 3;
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={radius} fill="#0b1220" stroke={fill || "#e2e8f0"} strokeWidth={1.4} />
+      <text x={cx} y={cy + 4.5} fill={fill || "#e2e8f0"} textAnchor="middle" fontSize={13} fontWeight={800}>
+        {value}
+      </text>
+    </g>
+  );
+}
+
+
+

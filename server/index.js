@@ -325,11 +325,15 @@ app.post("/api/companies/:id/atividades", async (req, res) => {
   const db = await readDb();
   const items = db.atividades.filter((item) => item.companyId === req.params.id);
   const nextId = items.length ? Math.max(...items.map((item) => Number(item.id))) + 1 : 1;
-  const now = new Date().toISOString().slice(0, 10);
+  const nowIso = new Date().toISOString();
+  const initialStatus = req.body?.status || "A fazer";
   const record = {
     ...req.body,
     id: String(nextId),
-    updated_at: now,
+    status: initialStatus,
+    created_at: nowIso,
+    updated_at: nowIso,
+    finished_at: initialStatus === "Feito" ? nowIso : null,
     companyId: req.params.id
   };
   db.atividades.push(record);
@@ -351,8 +355,18 @@ app.patch("/api/companies/:id/atividades/:atividadeId", async (req, res) => {
     (item) => item.companyId === req.params.id && item.id === req.params.atividadeId
   );
   if (idx < 0) return res.status(404).json({ error: "Atividade nao encontrada" });
-  const now = new Date().toISOString().slice(0, 10);
-  db.atividades[idx] = { ...db.atividades[idx], ...req.body, updated_at: now };
+  const nowIso = new Date().toISOString();
+  const current = db.atividades[idx];
+  const next = { ...current, ...req.body };
+  const nextStatus = next.status || current.status;
+  if (nextStatus === "Feito" && !current.finished_at) {
+    next.finished_at = nowIso;
+  }
+  if (nextStatus !== "Feito") {
+    next.finished_at = null;
+  }
+  next.updated_at = nowIso;
+  db.atividades[idx] = next;
   db.auditLogs.unshift({
     id: String(Date.now() + Math.random()),
     companyId: req.params.id,
@@ -431,4 +445,3 @@ app.delete("/api/companies/:id/responsaveis/:responsavelId", async (req, res) =>
 app.listen(PORT, () => {
   console.log(`Kanban API on http://localhost:${PORT}`);
 });
-

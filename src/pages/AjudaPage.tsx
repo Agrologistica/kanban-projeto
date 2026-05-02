@@ -23,7 +23,7 @@ const HELP_ITEMS = [
     tone: "purple",
     content: [
       "O quadro Kanban organiza as atividades em colunas por status:",
-      "A fazer, Fazendo, Pendente, Atrasado e Feito.",
+      "A fazer, Fazendo, Pausado, Atrasado e Feito.",
       "Arraste e solte os cartões para atualizar o status.",
       "Use o botão Nova Atividade para criar novas tarefas."
     ],
@@ -181,3 +181,4 @@ export default function AjudaPage() {
     </div>
   );
 }
+

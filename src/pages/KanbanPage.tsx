@@ -18,12 +18,12 @@ type Atividade = {
 const STATUS_COLORS: Record<string, string> = {
   "A fazer": "#f8ff3b",
   "Fazendo": "#c43bff",
-  "Pendente": "#ff3b7f",
+  "Pausado": "#ff3b7f",
   "Atrasado": "#ff1a1a",
   "Feito": "#00ff85"
 };
 
-const STATUSES = ["A fazer", "Fazendo", "Pendente", "Atrasado", "Feito"];
+const STATUSES = ["A fazer", "Fazendo", "Pausado", "Atrasado", "Feito"];
 
 export default function KanbanPage() {
   const tenant = useTenant();
@@ -174,7 +174,11 @@ export default function KanbanPage() {
                   <span>⏰ {item.hora_inicio}</span>
                   <div className="kanban-card-footer">
                     <span className="kanban-deadline">
-                      ⌛ {item.previsao_conclusao ? daysLabel(item.previsao_conclusao) : "--"}
+                      ⌛ {item.status === "Feito"
+                        ? "concluida"
+                        : item.previsao_conclusao
+                          ? daysLabel(item.previsao_conclusao)
+                          : "--"}
                     </span>
                     <div className="kanban-responsavel-preview">
                       {item.responsavelFoto ? (
@@ -286,3 +290,4 @@ function daysLabel(dateStr: string) {
   if (diff === 0) return "vence hoje";
   return `${Math.abs(diff)} dias atrasado`;
 }
+

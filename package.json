@@ -8,7 +8,11 @@
     "dev:server": "node server/index.js",
     "dev:client": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:backup": "powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1",
+    "db:verify": "powershell -ExecutionPolicy Bypass -File scripts/verify-db.ps1",
+    "db:migrate:postgres": "node scripts/migrate-json-to-postgres.js",
+    "db:verify:postgres": "node scripts/verify-postgres-counts.js"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -20,6 +24,7 @@
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.26.0",
     "recharts": "^2.12.7",
+    "pg": "^8.13.1",
     "xlsx-js-style": "^1.2.0"
   },
   "devDependencies": {

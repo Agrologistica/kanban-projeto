@@ -34,6 +34,7 @@ export default function App() {
     masterCode: ""
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const defaultInvitePermissions = useMemo(
     () => ({
       viewDashboard: true,
@@ -162,6 +163,10 @@ export default function App() {
       navigate("/dashboard", { replace: true });
     }
   }, [location.pathname, master, navigate]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!master) return;
@@ -370,6 +375,22 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <button
+        type="button"
+        className="mobile-menu-toggle"
+        onClick={() => setMobileMenuOpen((prev) => !prev)}
+        aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+      >
+        {mobileMenuOpen ? "X" : "Menu"}
+      </button>
+      {mobileMenuOpen ? (
+        <button
+          type="button"
+          className="sidebar-overlay"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-label="Fechar menu lateral"
+        />
+      ) : null}
       {showGate ? (
         <div className="tenant-gate">
           <div className="tenant-gate-card">
@@ -630,7 +651,7 @@ export default function App() {
         </div>
       ) : null}
 
-      <aside className="sidebar">
+      <aside className={`sidebar ${mobileMenuOpen ? "is-open" : ""}`}>
         <div className="sidebar-brand">
           <div className="sidebar-logo">K</div>
           <div>

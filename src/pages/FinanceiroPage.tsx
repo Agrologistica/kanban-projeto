@@ -9,12 +9,6 @@ const PLAN_LABELS: Record<number, string> = {
   6: "6 meses",
   12: "1 ano"
 };
-const PLAN_PRICES: Record<number, number> = {
-  1: 299,
-  3: 799,
-  6: 1399,
-  12: 2499
-};
 
 export default function FinanceiroPage() {
   const [year] = useState(new Date().getFullYear());
@@ -61,8 +55,7 @@ export default function FinanceiroPage() {
 
   const totalRevenue = useMemo(() => {
     return companies.reduce((acc, company) => {
-      const months = company.planoDuracaoMeses || 1;
-      return acc + (PLAN_PRICES[months] || 0);
+      return acc + Number(company.valorVenda || 0);
     }, 0);
   }, [companies]);
 
